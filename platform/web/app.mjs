@@ -280,9 +280,11 @@ function showStyleIntro(){
  wheel.addEventListener('wheel',event=>{
   if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
   event.preventDefault()
-  const scale=event.deltaMode===1?16:event.deltaMode===2?wheel.clientHeight:1
+  const row=rowHeight()
+  const scale=event.deltaMode===1?row/3:event.deltaMode===2?row:.5
+  const distance=Math.max(-row,Math.min(row,event.deltaY*scale))
   wheel.classList.add('wheel-scrolling')
-  wheel.scrollTop+=event.deltaY*scale
+  wheel.scrollTop+=distance
   clearTimeout(wheelTimer)
   wheelTimer=setTimeout(()=>scrollToStyle(Math.round(wheel.scrollTop/rowHeight())),150)
  },{passive:false})
