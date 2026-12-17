@@ -2,6 +2,7 @@ Sobosuba C++ — third-party asset notes
 
 M PLUS Sobo, modified from M PLUS Rounded 1c. Copyright 2016 The Rounded M+ Project Authors. SIL Open Font License 1.1, see OFL.txt.
 souba score by keepee (2026). CC0 according to the embedded font metadata.
+souba text by keepee. CC0 1.0. The web build includes a subset for the AquaDrop title. https://fontstruct.com/fontstructions/show/2916755
 https://creativecommons.org/publicdomain/zero/1.0/
 
 merge.wav — soft-blip-E Major.wav by newagesoup

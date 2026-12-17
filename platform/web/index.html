@@ -11,12 +11,13 @@
 <link rel="preload" href="./game.wasm?v=sprint-4096" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=desktop-polish">
+<link rel="modulepreload" href="./app.mjs?v=loading-controls">
 <link rel="modulepreload" href="./audio.mjs?v=awards-replay">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 @font-face{font-family:score;src:url(./souba_score.ttf) format("truetype");font-display:swap;unicode-range:U+0021,U+002E,U+0030-0039}
+@font-face{font-family:souba-text;src:url(./souba-text-title.woff) format("woff");font-display:swap}
 @font-face{font-family:menu;src:url(./menu-latin.ttf) format("truetype");font-display:swap}
 html{
  min-height:100%;background-color:var(--c2,#1a1a1a);
@@ -42,7 +43,7 @@ dialog.main-menu[open]{
  position:fixed;inset:0;justify-content:flex-start;overflow:auto;
  padding:calc(20px + env(safe-area-inset-top, 0px)) 0 calc(24px + env(safe-area-inset-bottom, 0px))
 }
-.main-menu h2{margin:0 0 16px;line-height:1.2;font-family:score,menu,system-ui,sans-serif;color:var(--menu-title-ink,#fff)}
+.main-menu h2{margin:0 0 16px;line-height:1.2;font-family:souba-text,menu,system-ui,sans-serif;color:var(--menu-title-ink,#fff)}
 .main-menu button{flex:none;min-height:44px}
 .menu-resume-row{
  display:grid;justify-items:center;gap:8px;
@@ -160,7 +161,7 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
 #replay-play[data-icon="pause"]::before{content:'Ⅱ'}
 .viewing-replay #arena{cursor:default}
 #brand{display:inline-flex;align-items:center;gap:.45em}
-.brand-name{font-family:score,menu,system-ui,sans-serif}
+.brand-name{font-family:souba-text,menu,system-ui,sans-serif}
 .menu-icon{display:inline-grid;gap:.09em;width:.62em}
 .menu-icon span{height:.075em;min-height:2px;border-radius:99px;background:currentColor}
 .menu-icon span:last-child{width:72%}
@@ -231,17 +232,17 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
  animation:loading-drop 3.2s ease-in-out infinite;
 }
 #loading[data-error] .loading-drop{animation:none}
-.loading-title{font:clamp(24px, 8vw, 2.15rem) score,menu,system-ui,sans-serif;line-height:1.2;color:var(--loading-title-ink,#fff)}
+.loading-title{font:clamp(24px, 8vw, 2.15rem) souba-text,menu,system-ui,sans-serif;line-height:1.2;color:var(--loading-title-ink,#fff)}
 .loading-action{display:grid;place-items:center;min-height:44px}
 .loading-controls{display:grid;justify-items:center;gap:.6rem}
-.loading-track{width:5rem;height:7px;border-radius:99px;overflow:hidden;background:var(--c1,#333)}
+.loading-track{width:5rem;height:10px;border-radius:99px;overflow:hidden;background:var(--c1,#333)}
 .loading-track::before{content:'';display:block;height:100%;width:36%;border-radius:inherit;background:var(--c8,#999);animation:loading-track .9s ease-in-out infinite alternate}
 #loading[data-loaded] .loading-track,#loading[data-error] .loading-track{visibility:hidden}
 #loading[data-loaded] .loading-status{display:none}
-.loading-status{font:700 .95rem system-ui,sans-serif;color:var(--c8,#999)}
+.loading-status{position:relative;top:.375rem;font:900 1.05rem system-ui,sans-serif;color:var(--c8,#999)}
 #loading button{padding:.35em 1.1em;border-radius:99px;background:var(--c1,#333)}
 #loading #start-audio{
- min-height:44px;padding:.4em 1.35em;line-height:1.2;
+ position:relative;top:.375rem;min-height:44px;padding:.4em 1.35em;line-height:1.2;
  color:var(--start-ink,#000);background:var(--start-fill,#663636);
  border:1px solid var(--start-fill,#663636);
  box-shadow:0 0 18px var(--start-glow,#ff333366),0 0 34px var(--start-glow-soft,#ff333342);
@@ -348,7 +349,7 @@ const loading = document.querySelector('#loading')
 const retry = document.querySelector('#retry-load')
 retry.onclick = () => location.reload()
 try {
- await import('./app.mjs?v=desktop-polish')
+ await import('./app.mjs?v=loading-controls')
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
 } catch (error) {

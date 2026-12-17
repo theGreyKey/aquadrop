@@ -364,7 +364,7 @@ function styleMenu(){
 const gainList=$('#score-gains')
 function showGain(gain){
  const entry=document.createElement('span')
- entry.textContent='+'+gain
+ entry.textContent=String(gain)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  if(reduced){
   gainList.replaceChildren(entry)
