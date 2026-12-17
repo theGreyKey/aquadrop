@@ -1,13 +1,15 @@
 import {saveLocal,loadLocal} from './storage.mjs'
 const $=s=>document.querySelector(s), canvas=$('#arena'), ctx=canvas.getContext('2d'), dialog=$('dialog')
-const modes=['classic','mobile','threes']
+const modes=['classic','mobile','threes','sprint']
+const sprintMode=modes.indexOf('sprint')
 const audioReady=prepareAudio()
 const [styles, savedState, wasm] = await Promise.all([
  fetch('./themes.json').then(response=>response.json()),
  loadLocal('aqua').catch(()=>null),
- WebAssembly.compileStreaming(fetch('./game.wasm?v=frame-pacing'))
+ WebAssembly.compileStreaming(fetch('./game.wasm?v=sprint'))
 ])
 let state=savedState || {mode:1,best:[0,0,0],style:0,sound:true,peak:0}
+state.best[sprintMode]??=0
 state.styleIntroDone??=Boolean(savedState)
 let drag,game,ended=false,w,score=0,frame=0
 function save(){if(replay)return Promise.resolve();return saveLocal({...state,frame},'aqua').catch(()=>console.warn('无法写入本地存档'))}
@@ -157,7 +159,7 @@ function menu(){
  ['scores',()=>panel('scores',[...modes.map((n,i)=>[n+' '+state.best[i]]),back])],
  ['style',styleMenu]]
  if(!ended)items.unshift(['resume',()=>dialog.close()])
- panel(ended?'score '+score:'AquaDrop',items)
+ panel(ended?(state.mode===sprintMode?sprintTime(game.sprint_ticks(),true):'score '+score):'AquaDrop',items)
  const controls=document.createElement('div')
  controls.className='menu-resume-row'
  const volume=document.createElement('button')
@@ -243,6 +245,11 @@ function showStyleIntro(){
  const rowHeight=()=>options[0].offsetHeight
  let selected=state.style
  let lastSound=-Infinity
+ let wheelTimer
+ function stopWheelScroll(){
+  clearTimeout(wheelTimer)
+  wheel.classList.remove('wheel-scrolling')
+ }
  function updateSelection(index){
   options[selected].setAttribute('aria-selected','false')
   options[index].setAttribute('aria-selected','true')
@@ -250,7 +257,8 @@ function showStyleIntro(){
   selected=index
  }
  function scrollToStyle(index){
-  wheel.scrollTo({top:index*rowHeight(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  stopWheelScroll()
+  wheel.scrollTo({top:index*rowHeight(),behavior:reducedMotion.matches?'instant':'smooth'})
  }
  function previewStyle(){
   const index=Math.max(0,Math.min(options.length-1,Math.round(wheel.scrollTop/rowHeight())))
@@ -269,6 +277,15 @@ function showStyleIntro(){
  updateSelection(selected)
  wheel.scrollTop=selected*rowHeight()
  wheel.onscroll=previewStyle
+ wheel.addEventListener('wheel',event=>{
+  if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
+  event.preventDefault()
+  const scale=event.deltaMode===1?16:event.deltaMode===2?wheel.clientHeight:1
+  wheel.classList.add('wheel-scrolling')
+  wheel.scrollTop+=event.deltaY*scale
+  clearTimeout(wheelTimer)
+  wheelTimer=setTimeout(()=>scrollToStyle(Math.round(wheel.scrollTop/rowHeight())),150)
+ },{passive:false})
  wheel.onkeydown=event=>{
   if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return
   event.preventDefault()
@@ -279,6 +296,7 @@ function showStyleIntro(){
  confirm.onclick=async()=>{
   confirm.disabled=true
   previewStyle()
+  stopWheelScroll()
   wheel.onscroll=null
   state.styleIntroDone=true
   activateMenu()
@@ -392,6 +410,8 @@ function reset(){
  delay=0
  canvas.style.filter=''
  resultScore=null
+ countdownSecond=0
+ sprintWon=false
  w=state.mode===1?224:296
  canvas.style.aspectRatio=(2*w+64)+'/704'
  document.body.style.setProperty('--board-width','min(96vw,'+(2*w+64)*.108+'dvh)')
@@ -414,6 +434,7 @@ function point(e){
 }
 canvas.onpointerdown=e=>{
  if(!gameStarted||introStarted!==null||!styleIntro.hidden||!game||ended||replay||drag||e.button!==0)return
+ if(state.mode===sprintMode&&game.sprint_ticks()<0)return
  unlock()
  const [x,y]=point(e),id=game.pick(x,y)
  if(id){sound('select',1,1,0,10**(-3/20));canvas.setPointerCapture(e.pointerId);drag={id,x,y,dx:0,dy:0,p:e.pointerId}}
@@ -453,9 +474,10 @@ function polygon(x,y,cut){
  p.moveTo(-x,-y);p.lineTo(x,-y);p.lineTo(x,y-cut);p.lineTo(x-cut,y);p.lineTo(cut-x,y);p.lineTo(-x,y-cut);p.closePath()
  return p
 }
-let delay=0,shown=0,resultScore=null
+let delay=0,shown=0,resultScore=null,countdownSecond=0,sprintWon=false
 const digits=[]
-function scoreDisplay(value,out=$('output'),digitStates=digits,elapsed=steps/60){
+const boardOutput=$('.score-display output')
+function scoreDisplay(value,out=boardOutput,digitStates=digits,elapsed=steps/60){
  const text=String(value)
  const digits=digitStates
  if(text.length!==digits.length){
@@ -482,12 +504,17 @@ function scoreDisplay(value,out=$('output'),digitStates=digits,elapsed=steps/60)
   d.age=Math.min(.4,d.age+elapsed)
  })
 }
+function sprintTime(ticks,precise=false){
+ const time=replayStamp(Math.max(0,ticks))
+ return precise?time+'.'+String(Math.floor(ticks*100/60)%100).padStart(2,'0'):time
+}
 function showResult(animate=true){
  ended=true
  save()
  if(animate)sound('end')
  canvas.style.filter=''
- panel('final score',[
+ const sprint=state.mode===sprintMode
+ panel(sprint?(sprintWon?'final time':'no 8192 sobo'):'final score',[
   ['view',openReplay],
   ['new game',()=>start(state.mode)],
   ['menu',menu]
@@ -496,6 +523,13 @@ function showResult(animate=true){
  const display=document.createElement('output')
  display.className='result-score'
  dialog.querySelector('h2').after(display)
+ if(sprint){
+  display.classList.add('sprint-clock')
+  display.classList.toggle('sprint-failed',!sprintWon)
+  resultScore={display,time:sprintTime(game.sprint_ticks(),true),age:animate?0:15}
+  drawResult(0)
+  return
+ }
  resultScore={display,digits:[{el:document.createElement('canvas'),number:10,age:0}],age:animate?0:15}
  const firstDigit=resultScore.digits[0].el
  firstDigit.width=120
@@ -507,8 +541,13 @@ function showResult(animate=true){
 function drawResult(elapsed){
  const result=resultScore
  result.age+=elapsed
- const value=Math.ceil(score*(1-Math.exp(-4*(result.age+1/60))))
- scoreDisplay(value,result.display,result.digits,elapsed)
+ if(result.time){
+  const time=result.time.slice(0,Math.floor(result.age*4))
+  if(result.display.textContent!==time)result.display.textContent=time
+ }else{
+  const value=Math.ceil(score*(1-Math.exp(-4*(result.age+1/60))))
+  scoreDisplay(value,result.display,result.digits,elapsed)
+ }
  dialog.style.setProperty('--result-white',Math.exp(-.5*result.age))
  dialog.style.setProperty('--result-flash',result.age<.45?Math.exp(-13*result.age):0)
 }
@@ -673,6 +712,8 @@ function draw(){
  const openingFrame=introStarted===null?time*60/1000:
   Math.max(0,Math.min(90,(performance.now()-introStarted)*60/1000)-frame)
  const ptr=game.view(replay||!styleIntro.hidden||openingPreviewPlayed?90:openingFrame),a=new Float32Array(game.memory.buffer,ptr)
+ const sprint=state.mode===sprintMode
+ const sprintTicks=sprint?game.sprint_ticks():0
  const [bg,rim,,track,fill,,danger,ink]=palette
  ctx.setTransform(canvas.width/(2*w+64),0,0,canvas.height/704,canvas.width/2,canvas.height/2)
  ctx.clearRect(-w-32,-352,2*w+64,704)
@@ -692,7 +733,7 @@ function draw(){
   ctx.restore()
  }
  for(let j=17;j<17+a[16];j+=4){
-  if(a[j+3]>0)showGain(a[j+3])
+  if(!sprint&&a[j+3]>0)showGain(a[j+3])
   const pitch=15000/(Math.PI*a[j+2]**2)
   sound('merge',pitch,Math.max(.6,1-Math.hypot(a[j],a[j+1])/2000)*.47/Math.sqrt(pitch),a[j]/640)
  }
@@ -780,11 +821,22 @@ function draw(){
  if(newBest)state.best[state.mode]=score
  if(newBest)save()
  shown+=(score-shown)*(1-Math.exp(-4*steps/60))
- const counting=!replay&&Math.ceil(shown)<score&&!delay&&!dialog.open&&!a[2]&&state.sound
+ const counting=!sprint&&!replay&&Math.ceil(shown)<score&&!delay&&!dialog.open&&!a[2]&&state.sound
  if(counting&&steps)sound('score',1+.05*(score-Math.ceil(shown)))
  if(!counting&&scorePlaying)stop('score')
  scorePlaying=counting
- if(styleIntro.hidden&&state.styleIntroDone&&tutorial){
+ if(sprint){
+  const second=Math.ceil(Math.max(0,-sprintTicks)/60)
+  if(second!==countdownSecond){
+   if(gameStarted&&!replay&&steps)sound('countdown',second?1:2,3)
+   countdownSecond=second
+  }
+  if(second){
+   ctx.font='80px score';ctx.textAlign='center';ctx.textBaseline='middle'
+   ctx.fillStyle=ink;ctx.fillText(second,0,0)
+  }
+ }
+ if(sprintTicks>=0&&styleIntro.hidden&&state.styleIntroDone&&tutorial){
   const now=performance.now()
   if(state.moves.length&&tutorialDismissed===null)tutorialDismissed=now
   const fadeIn=tutorialStarted===null||reducedMotion.matches?1:Math.min(1,(now-tutorialStarted)/350)
@@ -798,8 +850,16 @@ function draw(){
    ctx.globalAlpha=1
   }
  }
- scoreDisplay(replay?score:Math.ceil(shown))
+ if(sprint){
+  digits.length=0
+  const time=sprintTime(sprintTicks)
+  if(boardOutput.textContent!==time){
+   boardOutput.textContent=time
+   boardOutput.setAttribute('aria-label',time)
+  }
+ }else scoreDisplay(replay?score:Math.ceil(shown))
  if(!replay){
+  sprintWon=sprint&&a[2]===2
   if(gameStarted&&a[2]&&!ended)showResult()
  }
 }

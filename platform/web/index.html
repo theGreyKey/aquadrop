@@ -7,10 +7,10 @@
 <title>AquaDrop</title>
 <link rel="preload" href="./menu-latin.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./sounds.m4a?v=awards-replay" as="fetch" crossorigin>
-<link rel="preload" href="./game.wasm?v=frame-pacing" as="fetch" crossorigin>
+<link rel="preload" href="./game.wasm?v=sprint" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=frame-pacing">
+<link rel="modulepreload" href="./app.mjs?v=sprint">
 <link rel="modulepreload" href="./audio.mjs?v=awards-replay">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
@@ -88,6 +88,7 @@ dialog.style-menu[open]{justify-content:center;padding:1rem 0}
  padding-block:var(--row-height);overflow-y:auto;overscroll-behavior:contain;
  scroll-snap-type:y mandatory;scrollbar-width:none
 }
+.style-wheel.wheel-scrolling{scroll-snap-type:none}
 .style-wheel::-webkit-scrollbar{display:none}
 .style-wheel .style-row{
  height:var(--row-height);scroll-snap-align:center;white-space:nowrap;
@@ -111,6 +112,8 @@ dialog.result-screen::backdrop{background:var(--c2);opacity:.9}
 .result-screen::after{z-index:1;opacity:var(--result-flash,1)}
 .result-screen h2{margin:0}
 .result-screen .result-score{justify-content:center;margin:.25em 0 .55em}
+.result-screen .sprint-clock{min-height:1lh;color:var(--c9)}
+.result-screen .sprint-failed{color:var(--c6)}
 .result-screen .result-score canvas{width:min(11dvh,15vw);min-width:0}
 
 h2{margin:0 0 .5em;font:1.6em menu}
@@ -298,7 +301,7 @@ const loading = document.querySelector('#loading')
 const retry = document.querySelector('#retry-load')
 retry.onclick = () => location.reload()
 try {
- await import('./app.mjs?v=frame-pacing')
+ await import('./app.mjs?v=sprint')
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
 } catch (error) {

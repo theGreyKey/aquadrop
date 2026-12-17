@@ -54,9 +54,13 @@ API void pull(unsigned id,float x,float y){
 }
 API unsigned pick(float x,float y){return g.pick({x,y});}
 API int shoot(unsigned id,float x,float y){return g.launch(id,{x,y});}
+API int sprint_ticks(){
+ if(g.countdown)return -g.countdown;
+ return std::max(0,g.frame-180-(g.over ? 180 : 0));
+}
 API float* view(float fraction){
  const auto opening=openingMotion(g.frame+fraction,openingSeed);
- data={float(g.blobs.size()),float(totalScore),float(g.over||g.won),g.danger[0],g.danger[1],g.bumpers[0].displacement,g.bumpers[1].displacement,
+ data={float(g.blobs.size()),float(totalScore),float(g.won ? 2 : g.over ? 1 : 0),g.danger[0],g.danger[1],g.bumpers[0].displacement,g.bumpers[1].displacement,
  float(g.bumpers[0].hold>0),float(g.bumpers[1].hold>0),g.camera.zoom*opening.zoom,g.camera.angle+opening.angle,
  g.camera.offset.x+g.camera.shake.x,g.camera.offset.y+g.camera.shake.y,float(g.gameOverDelay),80,80,float(merges.size())};
  data.insert(data.end(),merges.begin(),merges.end());merges.clear();
