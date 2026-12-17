@@ -870,26 +870,41 @@ function draw(){
 const wasi={proc_exit(){throw Error('WASM exit')},fd_write:()=>0,fd_seek:()=>0,fd_close:()=>0}
 game=(await WebAssembly.instantiate(wasm,{wasi_snapshot_preview1:wasi})).exports
 game._initialize?.()
-if(state.moves){
+async function restoreSavedRun(){
+ const {moves,frame:savedFrame=0}=state
+ if(!Array.isArray(moves)||!Number.isSafeInteger(savedFrame)||savedFrame<0)
+  throw new Error('Invalid saved run')
  reset()
- let deadline=performance.now()+8
+ const restoreDeadline=performance.now()+4000
+ let sliceDeadline=performance.now()+8
  let cursor=0
- while(frame<state.frame || cursor<state.moves.length){
-  while(cursor<state.moves.length&&state.moves[cursor][0]<=frame){
-   const [,id,x,y]=state.moves[cursor++]
-   game.shoot(id,x,y)
+ while(frame<savedFrame || cursor<moves.length){
+  while(cursor<moves.length&&moves[cursor][0]<=frame){
+   const [tick,id,x,y]=moves[cursor++]
+   if(tick!==frame||!Number.isSafeInteger(id)||!Number.isFinite(x)||!Number.isFinite(y)||!game.shoot(id,x,y))
+    throw new Error('Invalid saved move')
   }
-  if(frame>=state.frame&&cursor>=state.moves.length)break
+  if(frame>=savedFrame&&cursor>=moves.length)break
   game.step()
   frame++
-  if(performance.now()>=deadline){
+  if(performance.now()>=sliceDeadline){
+   if(performance.now()>=restoreDeadline)throw new Error('Saved run took too long to restore')
    await new Promise(resolve=>setTimeout(resolve,0))
-   deadline=performance.now()+8
+   sliceDeadline=performance.now()+8
   }
  }
  // Restoring a run should not replay historical notifications or score audio.
  const restored=game.view(0)
  shown=score=new Float32Array(game.memory.buffer,restored,2)[1]
+}
+if(state.moves!=null){
+ try{
+  await restoreSavedRun()
+ }catch(error){
+  console.warn('Could not restore saved run. Starting a new game.',error)
+  const mode=Number.isInteger(state.mode)&&modes[state.mode]?state.mode:1
+  start(mode)
+ }
 }else start(1)
 configureVolumeButton($('#board-volume'))
 $('#brand').onclick=event=>{

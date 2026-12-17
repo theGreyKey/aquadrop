@@ -11,7 +11,7 @@
 <link rel="preload" href="./game.wasm?v=sprint-4096" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=startup-recovery">
+<link rel="modulepreload" href="./app.mjs?v=restore-recovery">
 <link rel="modulepreload" href="./audio.mjs?v=ios-playback">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
@@ -353,7 +353,7 @@ const slowLoad = setTimeout(() => {
  retry.hidden = false
 }, 20000)
 try {
- await import('./app.mjs?v=startup-recovery')
+ await import('./app.mjs?v=restore-recovery')
  retry.hidden = true
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
