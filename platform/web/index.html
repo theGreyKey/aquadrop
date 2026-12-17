@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1a1a">
+<link rel="icon" href="data:,">
+<title>AquaDrop</title>
+<link rel="preload" href="./menu-latin.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="./sounds.m4a?v=awards-replay" as="fetch" crossorigin>
+<link rel="preload" href="./game.wasm?v=replay-scrub" as="fetch" crossorigin>
+<link rel="preload" href="./themes.json" as="fetch" crossorigin>
+<link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
+<link rel="modulepreload" href="./app.mjs?v=ios-playback">
+<link rel="modulepreload" href="./audio.mjs?v=awards-replay">
+<link rel="modulepreload" href="./storage.mjs">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+@font-face{font-family:score;src:url(./souba_score.ttf) format("truetype");font-display:swap}
+@font-face{font-family:menu;src:url(./menu-latin.ttf) format("truetype");font-display:swap}
+html{
+ min-height:100%;background-color:var(--c2,#1a1a1a);
+ transition:background-color 420ms ease;overscroll-behavior:none
+}
+body{margin:0;min-height:100%;background-color:inherit;color:var(--c8);font:20px menu,sans-serif;height:100vh;height:100dvh;display:grid;grid-template-rows:1fr auto 1.35fr;justify-items:center;align-items:center;overflow:hidden;user-select:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+
+output{font: min(7dvh,14vw) score;color:var(--c1)}
+#arena{display:block;width:var(--board-width,min(96vw,55dvh));touch-action:none;cursor:crosshair}
+button{outline:none;border:0;background:none;cursor:pointer;font:inherit;color:inherit}
+#brand{font:clamp(18px, min(5dvh, 10vw), 40px) menu,system-ui,sans-serif;color:var(--brand-ink,#fff);padding:.3em 1em;transition:color .65s}
+#board-volume{
+ position:absolute;top:0;left:max(10px,2%);
+ width:44px;height:44px;display:grid;place-items:center;border-radius:999px;
+ background:var(--c11);color:var(--brand-ink,#fff);z-index:1;-webkit-appearance:none;appearance:none
+}
+#board-volume[hidden]{display:none}
+#board-volume:is(:hover,:focus-visible){background:var(--c12);color:var(--brand-hover-ink,#fff)}
+#brand:hover{color:var(--brand-hover-ink,#fff);transition:none}
+dialog{background:var(--c0);color:var(--c8);border:0;width:100%;max-width:none;max-height:none;height:100dvh;padding:2em 0;text-align:center}
+dialog[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px}
+dialog.main-menu[open]{
+ position:fixed;inset:0;justify-content:flex-start;overflow:auto;
+ padding:calc(20px + env(safe-area-inset-top, 0px)) 0 calc(24px + env(safe-area-inset-bottom, 0px))
+}
+.main-menu h2{margin:0 0 16px;line-height:1.2;font-family:menu,system-ui,sans-serif;color:var(--menu-title-ink,#fff)}
+.main-menu button{flex:none;min-height:44px}
+.menu-resume-row{
+ display:grid;justify-items:center;gap:8px;
+ width:min(82vw,472px)
+}
+.menu-resume-row button{width:100%;min-height:44px}
+.menu-resume-row .menu-volume{
+ appearance:none;-webkit-appearance:none;
+ width:44px;height:44px;padding:0;display:grid;place-items:center
+}
+button:focus-visible{box-shadow:inset 0 0 0 2px currentColor}
+.style-wheel:focus{outline:none}
+.style-wheel:focus-visible .style-row[aria-selected="true"]{box-shadow:inset 0 0 0 2px currentColor}
+#brand:focus-visible{color:var(--brand-hover-ink,#fff);border-radius:999px}
+.volume-icon{display:block;width:24px;height:24px}
+.main-menu .menu-group-start{margin-top:8px}
+dialog.style-menu[open]{justify-content:center;padding:1rem 0}
+.style-menu h2{margin:0}
+.style-list{width:min(86vw,472px);max-height:min(58dvh,384px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--c13) transparent;scrollbar-gutter:stable both-edges;padding-inline:2px}
+.style-row{appearance:none;-webkit-appearance:none;display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.45em;width:100%;height:48px;padding:0 .75em;color:var(--row-ink);background:var(--row-background)}
+.style-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.style-list .style-row + .style-row{margin-top:6px}
+.style-list .style-row:hover,.style-list .style-row:focus-visible{color:var(--row-hover-ink);background:var(--row-hover)}
+.style-list .style-row[aria-pressed="true"]{background:var(--row-hover);color:var(--row-hover-ink)}
+.style-preview{display:grid;grid-template-columns:repeat(6,var(--dot-size));--dot-size:clamp(9px,3.2vw,18px);gap:clamp(3px,1vw,6px);justify-self:end}
+.style-preview span{display:block;width:var(--dot-size);height:var(--dot-size);border-radius:50%}
+#style-intro{
+ position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);
+ width:min(76vw,300px);display:grid;justify-items:center;gap:8px;
+ color:var(--loading-title-ink,#fff);touch-action:pan-y
+}
+#style-intro[hidden]{display:none}
+#style-intro:not([hidden]){animation:style-intro-in 440ms ease-out both}
+@keyframes style-intro-in{from{opacity:0;transform:translate(-50%,-47%)}to{opacity:1;transform:translate(-50%,-50%)}}
+@media(prefers-reduced-motion:reduce){#style-intro:not([hidden]){animation:none}}
+#style-intro h2{margin:0;font-size:1.3em}
+.style-wheel-frame{position:relative;width:100%;--row-height:clamp(36px,8dvh,48px)}
+.style-wheel-frame::after{
+ content:'';position:absolute;inset:calc((100% - var(--row-height))/2) 0;
+ border:1px solid var(--brand-ink,#fff);border-radius:999px;pointer-events:none
+}
+.style-wheel{
+ position:relative;display:grid;height:calc(var(--row-height) * 3);
+ padding-block:var(--row-height);overflow-y:auto;overscroll-behavior:contain;
+ scroll-snap-type:y mandatory;scrollbar-width:none
+}
+.style-wheel::-webkit-scrollbar{display:none}
+.style-wheel .style-row{
+ height:var(--row-height);scroll-snap-align:center;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;padding:0 12px;border-radius:999px;
+ background:transparent;color:var(--loading-title-ink,#fff);outline-offset:-3px
+}
+.style-wheel .style-row:not([aria-selected="true"])>span{opacity:.45}
+.style-wheel .style-row[aria-selected="true"]{background:var(--row-background);color:var(--row-ink)}
+#accept-style{
+ width:44px;height:44px;border-radius:999px;background:var(--c11);
+ color:var(--loading-title-ink,#fff);font:700 23px system-ui,sans-serif
+}
+#accept-style:is(:hover,:focus-visible){background:var(--c12)}
+dialog::backdrop{background:var(--c0)}
+dialog.result-screen[open]{position:fixed;inset:0;background:transparent;isolation:isolate}
+dialog.result-screen::backdrop{background:var(--c2);opacity:.9}
+.result-screen::before,.result-screen::after{
+ content:'';position:fixed;inset:0;background:white;pointer-events:none
+}
+.result-screen::before{z-index:-1;opacity:var(--result-white,1)}
+.result-screen::after{z-index:1;opacity:var(--result-flash,1)}
+.result-screen h2{margin:0}
+.result-screen .result-score{justify-content:center;margin:.25em 0 .55em}
+.result-screen .result-score canvas{width:min(11dvh,15vw);min-width:0}
+
+h2{margin:0 0 .5em;font:1.6em menu}
+dialog button{width:min(82vw,472px);background:var(--c11);padding:.38em;border-radius:99px}
+dialog button:hover,dialog button:active,dialog button:focus-visible{background:var(--c12);color:var(--c9)}
+dialog .back-button{
+ width:72px;min-height:44px;flex:none;display:grid;place-items:center;
+ padding:0;background:var(--back-fill,#222);color:var(--back-ink,#fff)
+}
+.back-button::before{
+ content:'';width:11px;height:11px;border-left:3px solid currentColor;
+ border-bottom:3px solid currentColor;border-radius:1px;transform:translateX(2px) rotate(45deg)
+}
+dialog .back-button:is(:hover,:active,:focus-visible){
+ background:var(--back-fill,#222);color:var(--back-ink,#fff);
+ box-shadow:inset 0 0 0 2px currentColor
+}
+output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-width:0;height:auto;object-fit:contain}
+.board-header{position:relative;width:var(--board-width,min(96vw,55dvh));display:grid;justify-items:center}
+.score-display{position:relative;max-width:min(65vw,calc(100vw - 9rem));min-width:0}
+.score-display output{max-width:100%;min-width:0}
+#score-gains{position:absolute;top:3%;left:calc(100% + .3em);display:grid;white-space:nowrap;pointer-events:none;font:clamp(14px,3.6vw,24px) score;color:var(--c9);font-variant-numeric:tabular-nums}
+#score-gains>span{grid-area:1 / 1}
+.menu-credit{align-self:center;margin:.4em 0 0;padding:.3em .8em;text-align:center;font-size:.85em;color:var(--menu-title-ink,#fff);text-decoration:none;border-radius:99px}
+.menu-credit:is(:hover,:focus-visible){background:var(--c12);color:var(--c9)}
+.menu-credit:focus-visible{outline:none;text-decoration:underline}
+#replay-panel{
+ position:fixed;z-index:1;bottom:max(12px,env(safe-area-inset-bottom));left:50%;
+ transform:translateX(-50%);width:min(92vw,504px);border-radius:12px;
+ padding:8px 12px;background:var(--c2);color:var(--brand-ink,#fff);
+ display:grid;gap:6px;text-align:center
+}
+#replay-panel[hidden]{display:none}
+#replay-position{width:100%;min-height:30px;margin:0;touch-action:none;cursor:ew-resize;accent-color:var(--brand-ink,#fff)}
+#replay-position:focus-visible{outline:none;filter:brightness(1.3)}
+.replay-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,2vw,12px)}
+.replay-controls button{
+ min-height:44px;border-radius:999px;background:var(--c1);color:var(--replay-ink,#fff);
+ font:700 16px system-ui,sans-serif
+}
+.replay-controls button:is(:hover,:focus-visible){background:var(--c12);color:var(--replay-hover-ink,#fff)}
+#replay-play::before{content:'▶'}
+#replay-play[data-icon="pause"]::before{content:'Ⅱ'}
+.viewing-replay #arena{cursor:default}
+#brand{display:inline-flex;align-items:center;gap:.45em}
+.menu-icon{display:inline-grid;gap:.09em;width:.62em}
+.menu-icon span{height:.075em;min-height:2px;border-radius:99px;background:currentColor}
+.menu-icon span:last-child{width:72%}
+#loading{
+ --safe-top:env(safe-area-inset-top,0px);
+ --safe-right:env(safe-area-inset-right,0px);
+ --safe-bottom:env(safe-area-inset-bottom,0px);
+ --safe-left:env(safe-area-inset-left,0px);
+ position:fixed;inset:0;z-index:2;isolation:isolate;display:grid;place-items:center;
+ padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+ background-color:inherit;color:var(--c9,#fff);
+ visibility:visible;opacity:1;transition:color 420ms ease,opacity 180ms ease,visibility 180ms;
+}
+#loading::before{
+ content:'';position:absolute;z-index:-1;pointer-events:none;
+ inset:calc(0px - var(--safe-top)) calc(0px - var(--safe-right))
+       calc(0px - var(--safe-bottom)) calc(0px - var(--safe-left));
+ background-color:inherit;
+}
+#loading[data-ready]{opacity:0;visibility:hidden;pointer-events:none}
+.loading-panel{display:grid;justify-items:center;gap:.45rem;padding-bottom:.75rem;text-align:center;width:min(76vw,240px)}
+.loading-drop{
+ width:2.65rem;aspect-ratio:1;background:currentColor;color:var(--c15,#ff3333);
+ border-radius:48% 52% 52% 48% / 56% 52% 48% 44%;
+ animation:loading-drop 3.2s ease-in-out infinite;
+}
+#loading[data-error] .loading-drop{animation:none}
+.loading-title{font:clamp(24px, 8vw, 2.15rem) menu,system-ui,sans-serif;line-height:1.2;color:var(--loading-title-ink,#fff)}
+.loading-action{display:grid;place-items:center;min-height:44px}
+.loading-controls{display:grid;justify-items:center;gap:.6rem}
+.loading-track{width:5rem;height:7px;border-radius:99px;overflow:hidden;background:var(--c1,#333)}
+.loading-track::before{content:'';display:block;height:100%;width:36%;border-radius:inherit;background:var(--c8,#999);animation:loading-track .9s ease-in-out infinite alternate}
+#loading[data-loaded] .loading-track,#loading[data-error] .loading-track{visibility:hidden}
+#loading[data-loaded] .loading-status{display:none}
+.loading-status{font:700 .95rem system-ui,sans-serif;color:var(--c8,#999)}
+#loading button{padding:.35em 1.1em;border-radius:99px;background:var(--c1,#333)}
+#loading #start-audio{
+ min-height:44px;padding:.4em 1.35em;line-height:1.2;
+ color:var(--start-ink,#000);background:var(--start-fill,#663636);
+ border:1px solid var(--start-fill,#663636);
+ box-shadow:0 0 18px var(--start-glow,#ff333366),0 0 34px var(--start-glow-soft,#ff333342);
+ transition:box-shadow 180ms ease,transform 180ms ease
+}
+#loading #start-audio:is(:hover,:focus-visible){
+ box-shadow:0 0 22px var(--start-glow,#ff333366),0 0 42px var(--start-glow-soft,#ff333342),inset 0 0 0 2px currentColor
+}
+#loading #start-audio:active{transform:scale(.97)}
+
+@keyframes loading-drop{
+ 0%,100%{color:#ff3333;transform:translateY(0) rotate(-8deg);border-radius:48% 52% 51% 49% / 55% 49% 51% 45%}
+ 25%{color:#a861ff;transform:translateY(-8px) rotate(22deg) scale(.88,1.11);border-radius:61% 39% 57% 43% / 37% 58% 42% 63%}
+ 50%{color:#3385ff;transform:translateY(-2px) rotate(-16deg) scale(1.18,.84);border-radius:38% 62% 39% 61% / 66% 46% 54% 34%}
+ 75%{color:#33ffc2;transform:translateY(-6px) rotate(13deg) scale(.94,1.07);border-radius:55% 45% 65% 35% / 44% 63% 37% 56%}
+}
+@keyframes loading-track{to{transform:translateX(178%)}}
+@media(prefers-reduced-motion:reduce){
+ html,#loading{transition:none}
+ .loading-drop,.loading-track::before{animation:none}
+ #loading #start-audio{transition:none}
+}
+</style>
+<div id="loading">
+ <div class="loading-panel">
+  <div class="loading-drop" aria-hidden="true"></div>
+  <div class="loading-title">AquaDrop</div>
+  <div class="loading-controls">
+   <div class="loading-action">
+    <span class="loading-status" role="status">Loading…</span>
+    <button id="start-audio" type="button" hidden>Tap to play</button>
+   </div>
+   <div class="loading-track" aria-hidden="true"></div>
+  </div>
+  <button id="retry-load" type="button" hidden>Retry</button>
+ </div>
+</div>
+<div class="board-header">
+ <button id="board-volume" type="button" aria-label="Mute sound" hidden></button>
+ <div class="score-display">
+  <output aria-label="分数"></output>
+  <div id="score-gains" aria-hidden="true"></div>
+ </div>
+</div>
+<canvas id="arena" width="480" height="672" aria-label="拖动水滴，松开发射"></canvas>
+<section id="style-intro" hidden aria-labelledby="style-intro-title">
+ <h2 id="style-intro-title">choose a style</h2>
+ <div class="style-wheel-frame">
+  <div class="style-wheel" role="listbox" tabindex="0" aria-labelledby="style-intro-title"></div>
+ </div>
+ <button id="accept-style" type="button" aria-label="Confirm style">✓</button>
+</section>
+<button id="brand" aria-haspopup="dialog" disabled>
+ <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+ AquaDrop
+</button>
+<template id="volume-on"><svg class="volume-icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+  <path d="M16 9a5 5 0 0 1 0 6" />
+  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+</svg>
+</template>
+<template id="volume-off"><svg class="volume-icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+  <line x1="22" x2="16" y1="9" y2="15" />
+  <line x1="16" x2="22" y1="9" y2="15" />
+</svg>
+</template>
+<section id="replay-panel" aria-label="Replay controls" hidden>
+ <span id="replay-time"></span>
+ <input id="replay-position" type="range" min="0" value="0" aria-label="Replay position">
+ <div class="replay-controls">
+  <button type="button" data-action="rewind" aria-label="Back 10 seconds">◀◀</button>
+  <button type="button" id="replay-play" data-action="play" aria-label="Play replay"></button>
+  <button type="button" data-action="forward" aria-label="Forward 10 seconds">▶▶</button>
+  <button type="button" data-action="close" aria-label="Close replay">×</button>
+ </div>
+</section>
+<dialog></dialog>
+<script type="module">
+const loading = document.querySelector('#loading')
+const retry = document.querySelector('#retry-load')
+retry.onclick = () => location.reload()
+try {
+ await import('./app.mjs?v=ios-playback')
+ loading.dataset.loaded = ''
+ document.querySelector('#start-audio').hidden = false
+} catch (error) {
+ console.error('AquaDrop failed to load', error)
+ loading.dataset.error = ''
+ loading.querySelector('.loading-status').textContent = 'Could not load the game'
+ retry.hidden = false
+}
+</script>
+</html>

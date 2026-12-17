@@ -1,0 +1,10 @@
+/archive/
+/build/
+/cmake-build-*/
+/Play.cmd
+*.log
+
+/cloudflare/
+/.wrangler/
+/platform/web/game.wasm
+__pycache__/
