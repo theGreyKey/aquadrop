@@ -402,7 +402,7 @@ function resizeArena(){
  return true
 }
 new ResizeObserver(()=>{
- if(arenaShape&&resizeArena())draw()
+ if(sceneReady&&arenaShape&&resizeArena())draw()
 }).observe(canvas)
 
 function reset(){
@@ -933,4 +933,10 @@ function loop(now){
  last=now;requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
-await audioReady
+// Give audio a short head start while keeping a stalled request off the critical path.
+let audioWait
+try{
+ await Promise.race([audioReady,new Promise(resolve=>{audioWait=setTimeout(resolve,4000)})])
+}finally{
+ clearTimeout(audioWait)
+}

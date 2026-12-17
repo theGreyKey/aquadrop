@@ -11,7 +11,7 @@
 <link rel="preload" href="./game.wasm?v=sprint-4096" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=loading-controls">
+<link rel="modulepreload" href="./app.mjs?v=startup-recovery">
 <link rel="modulepreload" href="./audio.mjs?v=ios-playback">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
@@ -348,8 +348,13 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
 const loading = document.querySelector('#loading')
 const retry = document.querySelector('#retry-load')
 retry.onclick = () => location.reload()
+const slowLoad = setTimeout(() => {
+ loading.querySelector('.loading-status').textContent = 'Still loading…'
+ retry.hidden = false
+}, 20000)
 try {
- await import('./app.mjs?v=loading-controls')
+ await import('./app.mjs?v=startup-recovery')
+ retry.hidden = true
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
 } catch (error) {
@@ -357,6 +362,8 @@ try {
  loading.dataset.error = ''
  loading.querySelector('.loading-status').textContent = 'Could not load the game'
  retry.hidden = false
+} finally {
+ clearTimeout(slowLoad)
 }
 </script>
 </body>
