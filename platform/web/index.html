@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a1a1a">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
 <title>AquaDrop</title>
-<link rel="preload" href="./menu-latin.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="./souba-text-title.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="./sounds.m4a?v=awards-replay" as="fetch" crossorigin>
 <link rel="preload" href="./game.wasm?v=sprint-4096" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
 <link rel="modulepreload" href="./app.mjs?v=loading-controls">
-<link rel="modulepreload" href="./audio.mjs?v=awards-replay">
+<link rel="modulepreload" href="./audio.mjs?v=ios-playback">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -232,7 +232,7 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
  animation:loading-drop 3.2s ease-in-out infinite;
 }
 #loading[data-error] .loading-drop{animation:none}
-.loading-title{font:clamp(24px, 8vw, 2.15rem) souba-text,menu,system-ui,sans-serif;line-height:1.2;color:var(--loading-title-ink,#fff)}
+.loading-title{position:relative;top:.375rem;font:clamp(24px, 8vw, 2.15rem) souba-text,menu,system-ui,sans-serif;line-height:1.2;color:var(--loading-title-ink,#fff)}
 .loading-action{display:grid;place-items:center;min-height:44px}
 .loading-controls{display:grid;justify-items:center;gap:.6rem}
 .loading-track{width:5rem;height:10px;border-radius:99px;overflow:hidden;background:var(--c1,#333)}

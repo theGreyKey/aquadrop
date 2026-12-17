@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 $dest=Join-Path $PSScriptRoot '../../build/web'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-foreach($name in 'app.mjs','storage.mjs','index.html','game.wasm','cursor-white.png','cursor-black.png','souba-text-title.woff'){
+foreach($name in 'app.mjs','storage.mjs','index.html','game.wasm','cursor-white.png','cursor-black.png','souba-text-title.woff','favicon.png'){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $dest
 }
 $assets=Join-Path $PSScriptRoot '../../assets'
