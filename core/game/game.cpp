@@ -211,13 +211,12 @@ void Game::forces(Blob& b) {
     }
 }
 
-void Game::wall(Point point,const std::array<Vec,6>& boundary) {
+void Game::wall(Point point,const std::array<Vec,6>& boundary,const std::array<Vec,6>& normals) {
     for (size_t i=0;i<boundary.size();++i) {
         if ((i==1 && blobs[point.blob].entrySide==1) ||
             (i==5 && blobs[point.blob].entrySide==-1)) continue;
         const Vec a=boundary[i];
-        const Vec edge=boundary[(i+1)%boundary.size()]-a;
-        const Vec inward=unit({-edge.y,edge.x});
+        const Vec inward=normals[i];
         const float depth=point.r-dot(point.body->p-a,inward);
         if (depth<=0) continue;
         blobs[point.blob].contact=true;
@@ -361,12 +360,16 @@ void Game::step() {
         if (b.relaxTicks<6) ++b.relaxTicks;
     }
     // A trapped skin needs an inward impulse before the regular contact solve.
-    for(auto& b:blobs) {
-        const Vec c=b.center();
+    blobCenters.clear();
+    for (const Blob& b:blobs) blobCenters.push_back(b.center());
+    for (size_t i=0;i<blobs.size();++i) {
+        Blob& b=blobs[i];
+        const Vec c=blobCenters[i];
         for(auto& n:b.skin) n.previous=n.p;
-        for(const auto& other:blobs){
-            if(b.id==other.id) continue;
-            const Vec delta=c-other.center();
+        for (size_t j=0;j<blobs.size();++j) {
+            if (i==j) continue;
+            const Blob& other=blobs[j];
+            const Vec delta=c-blobCenters[j];
             if(dot(delta,delta)>4*(b.radius+other.radius)*(b.radius+other.radius)) continue;
             if(b.radius<other.radius && contains(other,c)){
                 const Vec kick=(length(delta)>.001f ? unit(delta) : Vec{1,0})*(200*tick);
@@ -396,6 +399,11 @@ void Game::step() {
     }
     std::erase_if(waves,[](const Wave& w){return w.age>=w.life;});
     const auto boundary=walls();
+    std::array<Vec,6> normals;
+    for (size_t i=0;i<boundary.size();++i) {
+        const Vec edge=boundary[(i+1)%boundary.size()]-boundary[i];
+        normals[i]=unit({-edge.y,edge.x});
+    }
     landed=false;
     contacts.clear();
     points.clear();
@@ -410,11 +418,11 @@ void Game::step() {
             Node& n=*point.body;
             n.v=limit((n.v+n.f*(substep*point.invMass))*(1-.4f*substep),1450);
             n.p+=n.v*substep;
-            wall(point,boundary);
+            wall(point,boundary,normals);
         }
         collide();
         if (classicRules()) collideBumpers();
-        for (Point point:points) wall(point,boundary);
+        for (Point point:points) wall(point,boundary,normals);
     }
     if (landed) falling=0;
     mergeContacts();
@@ -587,14 +595,18 @@ void Game::replenish() {
         int exclude[2]{};
         float nearest[2]{1e6f,1e6f};
         for (const Blob& b:blobs) {
-            if (b.entrySide==side) occupied=true;
-            for (const Node& n:b.skin) for(int k=0;k<2;++k) {
-                const float dy=n.p.y-(barY+(k ? 16 : -16));
-                if(std::abs(dy)>nodeRadius) continue;
-                const float gap=halfWidth()+64-side*n.p.x-std::sqrt(nodeRadius*nodeRadius-dy*dy);
-                if (gap<halfWidth()-16) occupied=true;
-                if (gap<nearest[k]) { nearest[k]=gap; exclude[k]=b.value; }
+            if (b.entrySide==side) { occupied=true; break; }
+            for (const Node& n:b.skin) {
+                for (int k=0;k<2;++k) {
+                    const float dy=n.p.y-(barY+(k ? 16 : -16));
+                    if (std::abs(dy)>nodeRadius) continue;
+                    const float gap=halfWidth()+64-side*n.p.x-std::sqrt(nodeRadius*nodeRadius-dy*dy);
+                    if (gap<halfWidth()-16) { occupied=true; break; }
+                    if (gap<nearest[k]) { nearest[k]=gap; exclude[k]=b.value; }
+                }
+                if (occupied) break;
             }
+            if (occupied) break;
         }
         if (occupied) continue;
         freeSide=true;

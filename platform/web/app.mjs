@@ -5,7 +5,7 @@ const audioReady=prepareAudio()
 const [styles, savedState, wasm] = await Promise.all([
  fetch('./themes.json').then(response=>response.json()),
  loadLocal('aqua').catch(()=>null),
- WebAssembly.compileStreaming(fetch('./game.wasm?v=replay-scrub'))
+ WebAssembly.compileStreaming(fetch('./game.wasm?v=frame-pacing'))
 ])
 let state=savedState || {mode:1,best:[0,0,0],style:0,sound:true,peak:0}
 state.styleIntroDone??=Boolean(savedState)
@@ -373,13 +373,15 @@ function showGain(gain){
 let arenaShape,arenaRim
 function resizeArena(){
  const resolution=Math.min(2,canvas.clientWidth*Math.min(devicePixelRatio||1,1.5)/(2*w+64))
- canvas.width=Math.max(1,Math.round((2*w+64)*resolution))
- canvas.height=Math.max(1,Math.round(704*resolution))
+ const width=Math.max(1,Math.round((2*w+64)*resolution))
+ const height=Math.max(1,Math.round(704*resolution))
+ if(canvas.width===width&&canvas.height===height)return false
+ canvas.width=width
+ canvas.height=height
+ return true
 }
 new ResizeObserver(()=>{
- if(!arenaShape)return
- resizeArena()
- draw()
+ if(arenaShape&&resizeArena())draw()
 }).observe(canvas)
 
 function reset(){
@@ -418,9 +420,12 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{
  if(!game)return
- const [x,y]=point(e)
- if(!drag){hover=e.pointerType==='mouse'?game.pick(x,y):0;return}
- if(drag.p!==e.pointerId)return
+ if(drag?.p===e.pointerId)drag.pointer=e
+ else if(!drag&&e.pointerType==='mouse')hover=game.pick(...point(e))
+}
+function updateDrag(event){
+ const [x,y]=point(event)
+ drag.pointer=null
  drag.dx=x-drag.x;drag.dy=y-drag.y
  const d=Math.min(220,Math.hypot(drag.dx,drag.dy)),delta=Math.abs(d-(drag.prev||0))
  if(delta>10){sound('stretch',.5+.02*d,.1+.04*delta);drag.prev=d}
@@ -428,7 +433,7 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
  unlock()
  if(drag?.p!==e.pointerId)return
- canvas.onpointermove(e)
+ updateDrag(e)
  const xPan=drag.x/640;const {id,dx,dy}=drag;drag=null
  if(Math.hypot(dx,dy)<22){sound('cancel',1,2.51);return}
  if(game.shoot(id,dx/220,dy/220)){
@@ -462,7 +467,7 @@ function scoreDisplay(value,out=$('output'),digitStates=digits,elapsed=steps/60)
    out.append(digits[i].el)
   }
  }
- out.setAttribute('aria-label',text)
+ if(out.getAttribute('aria-label')!==text)out.setAttribute('aria-label',text)
  digits.forEach((d,i)=>{
   const n=Number(text[text.length-1-i])
   if(n!==d.number){d.from=d.number;d.number=n;d.age=0}
@@ -671,7 +676,7 @@ function draw(){
  const [bg,rim,,track,fill,,danger,ink]=palette
  ctx.setTransform(canvas.width/(2*w+64),0,0,canvas.height/704,canvas.width/2,canvas.height/2)
  ctx.clearRect(-w-32,-352,2*w+64,704)
- camera=Array.from(a.subarray(9,13))
+ for(let i=0;i<camera.length;i++)camera[i]=a[9+i]
  ctx.save();ctx.scale(a[9],a[9]);ctx.rotate(-a[10]);ctx.translate(-a[11],-a[12])
  ctx.lineJoin=ctx.lineCap='round'
  const arena=arenaShape
@@ -784,11 +789,14 @@ function draw(){
   if(state.moves.length&&tutorialDismissed===null)tutorialDismissed=now
   const fadeIn=tutorialStarted===null||reducedMotion.matches?1:Math.min(1,(now-tutorialStarted)/350)
   const fadeOut=tutorialDismissed===null?1:reducedMotion.matches?0:Math.max(0,1-(now-tutorialDismissed)/220)
-  ctx.globalAlpha=fadeIn*fadeOut
-  ctx.font='27px menu';ctx.textAlign='center';ctx.fillStyle=palette[9]
-  ctx.fillText('drag to aim',0,-28)
-  ctx.fillText('release to launch',0,20)
-  ctx.globalAlpha=1
+  if(fadeOut===0)tutorial=false
+  else{
+   ctx.globalAlpha=fadeIn*fadeOut
+   ctx.font='27px menu';ctx.textAlign='center';ctx.fillStyle=palette[9]
+   ctx.fillText('drag to aim',0,-28)
+   ctx.fillText('release to launch',0,20)
+   ctx.globalAlpha=1
+  }
  }
  scoreDisplay(replay?score:Math.ceil(shown))
  if(!replay){
@@ -853,6 +861,7 @@ function loop(now){
  if(gameStarted&&dialog.classList.contains('result-screen')&&resultScore)
   drawResult(Math.min(.1,(now-last)/1000))
  if(gameStarted&&styleIntro.hidden&&!dialog.open&&!ended){
+  if(drag?.pointer)updateDrag(drag.pointer)
   time+=Math.min(100,now-last)
   steps=0;while(time>=1000/60){steps++;if(drag)game.pull(drag.id,drag.dx/220,drag.dy/220);game.step();frame++;time-=1000/60}
   if(steps||drag)draw()

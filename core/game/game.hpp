@@ -121,6 +121,7 @@ private:
     static constexpr int columns=32, rows=30;
     std::array<std::vector<int>,columns*rows> grid;
     std::vector<Point> points;
+    std::vector<Vec> blobCenters;
     std::vector<MergeContact> contacts;
     std::mt19937 rng;
     unsigned nextId{1};
@@ -133,7 +134,7 @@ private:
     void forces(Blob& b);
     void collide();
     void collideBumpers();
-    void wall(Point point, const std::array<Vec,6>& boundary);
+    void wall(Point point, const std::array<Vec,6>& boundary, const std::array<Vec,6>& normals);
     void mergeContacts();
     bool merge(const std::vector<unsigned>& ids, const std::vector<MergeContact>& links);
 };

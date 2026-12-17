@@ -7,10 +7,10 @@
 <title>AquaDrop</title>
 <link rel="preload" href="./menu-latin.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./sounds.m4a?v=awards-replay" as="fetch" crossorigin>
-<link rel="preload" href="./game.wasm?v=replay-scrub" as="fetch" crossorigin>
+<link rel="preload" href="./game.wasm?v=frame-pacing" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=ios-playback">
+<link rel="modulepreload" href="./app.mjs?v=frame-pacing">
 <link rel="modulepreload" href="./audio.mjs?v=awards-replay">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
@@ -298,7 +298,7 @@ const loading = document.querySelector('#loading')
 const retry = document.querySelector('#retry-load')
 retry.onclick = () => location.reload()
 try {
- await import('./app.mjs?v=ios-playback')
+ await import('./app.mjs?v=frame-pacing')
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
 } catch (error) {
