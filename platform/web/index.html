@@ -9,9 +9,9 @@
 <link rel="preload" href="./menu-latin.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./sounds.m4a?v=awards-replay" as="fetch" crossorigin>
 <link rel="preload" href="./game.wasm?v=sprint-4096" as="fetch" crossorigin>
-<link rel="preload" href="./themes.json" as="fetch" crossorigin>
+<link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=sprint-4096">
+<link rel="modulepreload" href="./app.mjs?v=wide-layout">
 <link rel="modulepreload" href="./audio.mjs?v=awards-replay">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
@@ -163,6 +163,46 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
 .menu-icon{display:inline-grid;gap:.09em;width:.62em}
 .menu-icon span{height:.075em;min-height:2px;border-radius:99px;background:currentColor}
 .menu-icon span:last-child{width:72%}
+
+@media (any-pointer:fine){
+ html{--game-cursor:url(./cursor-white.png) 32 32, default}
+ html[data-cursor=black]{--game-cursor:url(./cursor-black.png) 32 32, default}
+ html,button,.menu-credit,#arena,.viewing-replay #arena,#replay-position{cursor:var(--game-cursor)}
+}
+
+@media (min-width:620px) and (min-aspect-ratio:4/3){
+ body{
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+   max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+ }
+ #arena{
+  grid-area:1 / 2;width:calc(var(--arena-ratio,.73) *
+   (100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom))))
+ }
+ #brand{
+  grid-area:1 / 1;justify-self:stretch;align-self:stretch;justify-content:center;
+  gap:clamp(6px,2vw,32px);padding:0;
+  font-size:clamp(22px,8dvh,68px)
+ }
+ .brand-name{writing-mode:vertical-rl;rotate:180deg}
+ .board-header{grid-area:1 / 3;width:100%;min-width:0}
+ #board-volume{
+  position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))
+ }
+ .score-display{width:max-content;max-width:78dvh;rotate:90deg}
+ .score-display output{font-size:min(13dvh,11vw);line-height:1}
+ .score-display output canvas{width:min(11dvh,10vw)}
+ #score-gains{rotate:-90deg;top:auto;bottom:100%;left:100%}
+ body.viewing-replay{grid-template-rows:minmax(0,1fr) auto;row-gap:8px}
+ .viewing-replay #arena{
+  width:calc(max(120px,100dvh - 120px) * var(--arena-ratio,.73))
+ }
+ #replay-panel{
+  position:relative;grid-area:2 / 1 / 3 / 4;inset:auto;transform:none
+ }
+}
 #loading{
  --safe-top:env(safe-area-inset-top,0px);
  --safe-right:env(safe-area-inset-right,0px);
@@ -254,7 +294,7 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
 </section>
 <button id="brand" aria-haspopup="dialog" disabled>
  <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
- AquaDrop
+ <span class="brand-name">AquaDrop</span>
 </button>
 <template id="volume-on"><svg class="volume-icon" aria-hidden="true" focusable="false"
   xmlns="http://www.w3.org/2000/svg"
@@ -304,7 +344,7 @@ const loading = document.querySelector('#loading')
 const retry = document.querySelector('#retry-load')
 retry.onclick = () => location.reload()
 try {
- await import('./app.mjs?v=sprint-4096')
+ await import('./app.mjs?v=wide-layout')
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
 } catch (error) {

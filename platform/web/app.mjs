@@ -4,7 +4,7 @@ const modes=['classic','mobile','threes','sprint']
 const sprintMode=modes.indexOf('sprint')
 const audioReady=prepareAudio()
 const [styles, savedState, wasm] = await Promise.all([
- fetch('./themes.json').then(response=>response.json()),
+ fetch('./themes.json?v=windows-cursor').then(response=>response.json()),
  loadLocal('aqua').catch(()=>null),
  WebAssembly.compileStreaming(fetch('./game.wasm?v=sprint-4096'))
 ])
@@ -40,6 +40,7 @@ function titleInk(background,...candidates){
 function theme(){
  palette=styles[state.style].colors
  const style=document.documentElement.style
+ document.documentElement.dataset.cursor=styles[state.style].blackCursor?'black':'white'
  palette.forEach((color,index)=>style.setProperty('--c'+index,color))
  $('meta[name=theme-color]').content=palette[2]
  style.setProperty('--brand-ink',titleInk(palette[2],palette[13],palette[8],palette[9]))
@@ -416,6 +417,7 @@ function reset(){
  sprintWon=false
  w=state.mode===1?224:296
  canvas.style.aspectRatio=(2*w+64)+'/704'
+ canvas.style.setProperty('--arena-ratio',(2*w+64)/704)
  document.body.style.setProperty('--board-width','min(96vw,'+(2*w+64)*.108+'dvh)')
  arenaShape=polygon(w,320,64)
  arenaRim=polygon(w+12,332,71)
