@@ -838,6 +838,9 @@ function draw(){
   if(second){
    ctx.font='80px score';ctx.textAlign='center';ctx.textBaseline='middle'
    ctx.fillStyle=ink;ctx.fillText(second,0,0)
+   ctx.font='26px menu'
+   ctx.fillStyle=palette[9]
+   ctx.fillText('Merge to 4096 as fast as you can.',0,64,2*w-48)
   }
  }
  if(sprintTicks>=0&&styleIntro.hidden&&state.styleIntroDone&&tutorial){

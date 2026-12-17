@@ -11,7 +11,7 @@
 <link rel="preload" href="./game.wasm?v=sprint-4096" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=restore-recovery">
+<link rel="modulepreload" href="./app.mjs?v=sprint-hint">
 <link rel="modulepreload" href="./audio.mjs?v=ios-playback">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
@@ -38,7 +38,7 @@ button{outline:none;border:0;background:none;cursor:pointer;font:inherit;color:i
 #board-volume:is(:hover,:focus-visible){background:var(--c12);color:var(--brand-hover-ink,#fff)}
 #brand:hover{color:var(--brand-hover-ink,#fff);transition:none}
 dialog{background:var(--c0);color:var(--c8);border:0;width:100%;max-width:none;max-height:none;height:100dvh;padding:2em 0;text-align:center}
-dialog[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px}
+dialog[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;font-size:24px}
 dialog.main-menu[open]{
  position:fixed;inset:0;justify-content:flex-start;overflow:auto;
  padding:calc(20px + env(safe-area-inset-top, 0px)) 0 calc(24px + env(safe-area-inset-bottom, 0px))
@@ -353,7 +353,7 @@ const slowLoad = setTimeout(() => {
  retry.hidden = false
 }, 20000)
 try {
- await import('./app.mjs?v=restore-recovery')
+ await import('./app.mjs?v=sprint-hint')
  retry.hidden = true
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
