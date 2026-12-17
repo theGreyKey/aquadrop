@@ -6,7 +6,7 @@ const audioReady=prepareAudio()
 const [styles, savedState, wasm] = await Promise.all([
  fetch('./themes.json').then(response=>response.json()),
  loadLocal('aqua').catch(()=>null),
- WebAssembly.compileStreaming(fetch('./game.wasm?v=sprint'))
+ WebAssembly.compileStreaming(fetch('./game.wasm?v=sprint-4096'))
 ])
 let state=savedState || {mode:1,best:[0,0,0],style:0,sound:true,peak:0}
 state.best[sprintMode]??=0
@@ -516,7 +516,7 @@ function showResult(animate=true){
  if(animate)sound('end')
  canvas.style.filter=''
  const sprint=state.mode===sprintMode
- panel(sprint?(sprintWon?'final time':'no 8192 sobo'):'final score',[
+ panel(sprint?(sprintWon?'final time':'no 4096 sobo'):'final score',[
   ['view',openReplay],
   ['new game',()=>start(state.mode)],
   ['menu',menu]

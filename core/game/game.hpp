@@ -34,6 +34,7 @@ constexpr float nodeRadius = 12;
 constexpr float restLength = 16;
 constexpr float launchDistance = 220;
 constexpr float launchSpeed = 850;
+constexpr int sprintGoal = 4096;
 
 struct Vec {
     float x{}, y{};

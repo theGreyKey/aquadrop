@@ -340,7 +340,7 @@ void Game::step() {
     if (countdown) --countdown;
     if (gameOverDelay) {
         if (--gameOverDelay==0) {
-            won=mode==Mode::sprint && peak>=8192;
+            won=mode==Mode::sprint && peak>=sprintGoal;
             over=!won;
         }
         return;
@@ -428,7 +428,7 @@ void Game::step() {
     mergeContacts();
     if (falling && !find(falling)) falling=0;
     replenish();
-    if (mode==Mode::sprint && peak>=8192) {won=true;return;}
+    if (mode==Mode::sprint && peak>=sprintGoal) {won=true;return;}
     if (classicRules() && bumpers[0].hold>0 && bumpers[1].hold>0) gameOverDelay=180;
 }
 
