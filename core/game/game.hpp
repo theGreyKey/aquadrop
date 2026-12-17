@@ -35,6 +35,8 @@ constexpr float restLength = 16;
 constexpr float launchDistance = 220;
 constexpr float launchSpeed = 850;
 constexpr int sprintGoal = 4096;
+constexpr int sprintCountdownTicks = 3 * 60;
+constexpr int sprintLimitTicks = 10 * 60 * 60;
 
 struct Vec {
     float x{}, y{};

@@ -58,7 +58,7 @@ void Game::reset(Mode selected,unsigned seed) {
     waves.clear();
     danger={};
     bumpers={};
-    countdown=mode==Mode::sprint ? 180 : 0;
+    countdown=mode==Mode::sprint ? sprintCountdownTicks : 0;
     gameOverDelay=0;
     tierMerges={};
     over=won=false;
@@ -428,7 +428,11 @@ void Game::step() {
     mergeContacts();
     if (falling && !find(falling)) falling=0;
     replenish();
-    if (mode==Mode::sprint && peak>=sprintGoal) {won=true;return;}
+    if (mode==Mode::sprint) {
+        won=peak>=sprintGoal;
+        over=!won && frame>=sprintCountdownTicks+sprintLimitTicks;
+        if (won || over) return;
+    }
     if (classicRules() && bumpers[0].hold>0 && bumpers[1].hold>0) gameOverDelay=180;
 }
 

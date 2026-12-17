@@ -54,9 +54,11 @@ API void pull(unsigned id,float x,float y){
 }
 API unsigned pick(float x,float y){return g.pick({x,y});}
 API int shoot(unsigned id,float x,float y){return g.launch(id,{x,y});}
+API int sprint_limit_ticks(){return sprintLimitTicks;}
 API int sprint_ticks(){
  if(g.countdown)return -g.countdown;
- return std::max(0,g.frame-180-(g.over ? 180 : 0));
+ const bool lostWithAlarm=g.over && g.bumpers[0].hold>0 && g.bumpers[1].hold>0;
+ return std::clamp(g.frame-sprintCountdownTicks-(lostWithAlarm ? 180 : 0),0,sprintLimitTicks);
 }
 API float* view(float fraction){
  const auto opening=openingMotion(g.frame+fraction,openingSeed);

@@ -6,7 +6,7 @@ const audioReady=prepareAudio()
 const [styles, savedState, wasm] = await Promise.all([
  fetch('./themes.json?v=windows-cursor').then(response=>response.json()),
  loadLocal('aqua').catch(()=>null),
- WebAssembly.compileStreaming(fetch('./game.wasm?v=sprint-4096'))
+ WebAssembly.compileStreaming(fetch('./game.wasm?v=sprint-timer'))
 ])
 let state=savedState || {mode:1,best:[0,0,0],style:0,sound:true,peak:0}
 state.best[sprintMode]??=0
@@ -518,7 +518,9 @@ function showResult(animate=true){
  if(animate)sound('end')
  canvas.style.filter=''
  const sprint=state.mode===sprintMode
- panel(sprint?(sprintWon?'final time':'no 4096 sobo'):'final score',[
+ const sprintFailed=sprint&&game.sprint_ticks()>=game.sprint_limit_ticks()
+ const sprintTitle=sprintWon?'final time':sprintFailed?'time up':'no 4096 sobo'
+ panel(sprint?sprintTitle:'final score',[
   ['view',openReplay],
   ['new game',()=>start(state.mode)],
   ['menu',menu]
@@ -838,9 +840,19 @@ function draw(){
   if(second){
    ctx.font='80px score';ctx.textAlign='center';ctx.textBaseline='middle'
    ctx.fillStyle=ink;ctx.fillText(second,0,0)
-   ctx.font='26px menu'
    ctx.fillStyle=palette[9]
-   ctx.fillText('Merge to 4096 as fast as you can.',0,64,2*w-48)
+   ctx.font='44px score'
+   const goalWidth=ctx.measureText('4096').width
+   ctx.font='32px menu'
+   const labelWidth=ctx.measureText('Merge to').width
+   const start=-(labelWidth+12+goalWidth)/2
+   ctx.textAlign='left'
+   ctx.fillText('Merge to',start,88)
+   ctx.font='44px score'
+   ctx.fillText('4096',start+labelWidth+12,88)
+   ctx.textAlign='center'
+   ctx.font='32px menu'
+   ctx.fillText('as fast as you can',0,134)
   }
  }
  if(sprintTicks>=0&&styleIntro.hidden&&state.styleIntroDone&&tutorial){
@@ -859,7 +871,8 @@ function draw(){
  }
  if(sprint){
   digits.length=0
-  const time=sprintTime(sprintTicks)
+  const remaining=game.sprint_limit_ticks()-Math.max(0,sprintTicks)
+  const time=sprintTime(Math.ceil(remaining/60)*60)
   if(boardOutput.textContent!==time){
    boardOutput.textContent=time
    boardOutput.setAttribute('aria-label',time)
