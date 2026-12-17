@@ -234,7 +234,7 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
 #loading[data-error] .loading-drop{animation:none}
 .loading-title{position:relative;top:.375rem;font:clamp(24px, 8vw, 2.15rem) souba-text,menu,system-ui,sans-serif;line-height:1.2;color:var(--loading-title-ink,#fff)}
 .loading-action{display:grid;place-items:center;min-height:44px}
-.loading-controls{display:grid;justify-items:center;gap:.6rem}
+.loading-controls{position:relative;top:-.25rem;display:grid;justify-items:center;gap:.6rem}
 .loading-track{width:5rem;height:10px;border-radius:99px;overflow:hidden;background:var(--c1,#333)}
 .loading-track::before{content:'';display:block;height:100%;width:36%;border-radius:inherit;background:var(--c8,#999);animation:loading-track .9s ease-in-out infinite alternate}
 #loading[data-loaded] .loading-track,#loading[data-error] .loading-track{visibility:hidden}
