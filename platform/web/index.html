@@ -11,10 +11,11 @@
 <link rel="preload" href="./game.wasm?v=score-replay" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=replay-controls">
+<link rel="modulepreload" href="./app.mjs?v=replay-hold">
 <link rel="modulepreload" href="./audio.mjs?v=ios-playback">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
+html,body,button,a{touch-action:manipulation}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 @font-face{font-family:score;src:url(./souba_score.ttf) format("truetype");font-display:swap;unicode-range:U+0021,U+002E,U+0030-0039}
 @font-face{font-family:souba-text;src:url(./souba-text-title.woff) format("woff");font-display:swap}
@@ -176,6 +177,7 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
  min-height:44px;border-radius:999px;background:var(--c1);color:var(--replay-ink,#fff);
  font:700 16px system-ui,sans-serif
 }
+.replay-controls [data-action=forward]{-webkit-touch-callout:none}
 .replay-controls button:is(:hover,:focus-visible){background:var(--c12);color:var(--replay-hover-ink,#fff)}
 #replay-play::before{content:'▶'}
 #replay-play[data-icon="pause"]::before{content:'Ⅱ'}
@@ -376,7 +378,7 @@ const slowLoad = setTimeout(() => {
  retry.hidden = false
 }, 20000)
 try {
- await import('./app.mjs?v=replay-controls')
+ await import('./app.mjs?v=replay-hold')
  retry.hidden = true
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false

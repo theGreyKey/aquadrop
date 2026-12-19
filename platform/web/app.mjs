@@ -8,7 +8,7 @@ const [styles, savedState, wasm] = await Promise.all([
  loadLocal('aqua').catch(()=>null),
  WebAssembly.compileStreaming(fetch('./game.wasm?v=score-replay'))
 ])
-let state=savedState || {mode:1,best:[0,0,0],style:0,sound:true,peak:0}
+let state=savedState || {mode:1,best:[0,0,0],style:0,sound:true}
 state.best[sprintMode]??=0
 state.bestRuns??=[]
 state.styleIntroDone??=Boolean(savedState)
@@ -572,6 +572,12 @@ function drawResult(elapsed){
 
 const replayPanel=$('#replay-panel')
 const replaySlider=$('#replay-position')
+const replayPlayButton=$('#replay-play')
+const replayForwardButton=replayPanel.querySelector('[data-action=forward]')
+const replaySkipFrames=10*60
+const replayHoldDelay=350
+let forwardPress=null
+let suppressForwardClick=false
 let scrubPointer=null
 let replay=null
 function replayStamp(tick){
@@ -582,17 +588,17 @@ function updateReplayControls(){
  const visibleFrame=replay.target??frame
  replaySlider.value=visibleFrame
  replaySlider.style.setProperty('--progress',((visibleFrame/(replay.end||1))*100)+'%')
- $('#replay-time').textContent='replay    '+replayStamp(visibleFrame)+' / '+replayStamp(replay.end)
- const playButton=$('#replay-play')
- playButton.dataset.icon=replay.playing?'pause':'play'
- playButton.setAttribute('aria-label',replay.playing?'Pause replay':'Play replay')
+ const speedLabel=replay.speed===2?'    2×':''
+ $('#replay-time').textContent='replay    '+replayStamp(visibleFrame)+' / '+replayStamp(replay.end)+speedLabel
+ replayPlayButton.dataset.icon=replay.playing?'pause':'play'
+ replayPlayButton.setAttribute('aria-label',replay.playing?'Pause replay':'Play replay')
 }
 function openReplay(record,mode=state.mode){
  game.keep_run()
  const run=record??{seed:state.seed,frame,moves:state.moves}
  replay={mode,seed:run.seed,moves:run.moves,end:run.frame,liveFrame:frame,
   liveShown:shown,liveDelay:delay,liveCountdown:countdownSecond,
-  fromScores:Boolean(record),cursor:run.moves.length,playing:false,target:null}
+  fromScores:Boolean(record),cursor:run.moves.length,playing:false,speed:1,target:null}
  if(record){
   setArenaMode(mode)
   game.reset(run.seed,mode)
@@ -656,7 +662,7 @@ function drawReplay(now){
   return
  }
  if(!replay.playing)return
- time+=Math.min(100,now-last)
+ time+=Math.min(100,now-last)*replay.speed
  steps=0
  while(time>=1000/60&&frame<replay.end){
   advanceReplay()
@@ -668,6 +674,7 @@ function drawReplay(now){
  updateReplayControls()
 }
 function closeReplay(){
+ endForwardPress()
  scrubPointer=null
  replaySlider.classList.remove('scrubbing')
  const {fromScores,liveFrame,liveShown,liveDelay,liveCountdown}=replay
@@ -724,24 +731,67 @@ function endScrub(event){
 }
 replaySlider.onpointercancel=endScrub
 replaySlider.onlostpointercapture=endScrub
-for(const button of replayPanel.querySelectorAll('button')){
- button.onclick=()=>{
-  menuSound('hover',1,1.45)
-  switch(button.dataset.action){
-   case 'rewind': seekReplay(Math.max(0,Math.floor((frame-1)/600)*600));break
-   case 'play':
-    if(frame>=replay.end)seekReplay(0,true)
-    else {replay.playing=!replay.playing;time=0;updateReplayControls()}
-    break
-   case 'forward': {
-    const position=replay.target??frame
-    seekReplay((Math.floor(position/600)+1)*600,replay.playing)
-    break
-   }
-   case 'close': closeReplay();break
-  }
+function skipReplay(direction){
+ seekReplay((replay.target??frame)+direction*replaySkipFrames,replay.playing)
+}
+function endForwardPress(event){
+ if(!forwardPress||(event&&event.pointerId!==forwardPress.pointerId))return
+ const {timer,wasPlaying}=forwardPress
+ forwardPress=null
+ clearTimeout(timer)
+ if(replay.speed===2){
+  replay.speed=1
+  replay.playing=wasPlaying&&(replay.target??frame)<replay.end
+  time=0
+  updateReplayControls()
  }
 }
+replayForwardButton.onpointerdown=event=>{
+ if(!replay||forwardPress||!event.isPrimary||event.button!==0)return
+ suppressForwardClick=false
+ replayForwardButton.setPointerCapture(event.pointerId)
+ const timer=setTimeout(()=>{
+  suppressForwardClick=true
+  replay.speed=2
+  if((replay.target??frame)>=replay.end)seekReplay(0,true)
+  else{
+   replay.playing=true
+   time=0
+   updateReplayControls()
+  }
+ },replayHoldDelay)
+ forwardPress={pointerId:event.pointerId,wasPlaying:replay.playing,timer}
+}
+replayForwardButton.onpointerup=endForwardPress
+replayForwardButton.onpointercancel=endForwardPress
+replayForwardButton.onlostpointercapture=endForwardPress
+replayForwardButton.oncontextmenu=event=>{if(replay)event.preventDefault()}
+replayForwardButton.onclick=event=>{
+ if(suppressForwardClick&&event.detail!==0){
+  suppressForwardClick=false
+  return
+ }
+ menuSound('hover',1,1.45)
+ skipReplay(1)
+}
+replayPanel.querySelector('[data-action=rewind]').onclick=()=>{
+ menuSound('hover',1,1.45)
+ skipReplay(-1)
+}
+replayPlayButton.onclick=()=>{
+ menuSound('hover',1,1.45)
+ if((replay.target??frame)>=replay.end)seekReplay(0,true)
+ else{
+  replay.playing=!replay.playing
+  time=0
+  updateReplayControls()
+ }
+}
+replayPanel.querySelector('[data-action=close]').onclick=()=>{
+ menuSound('hover',1,1.45)
+ closeReplay()
+}
+
 
 function mergeFlash(remaining,radius){
  const progress=Math.min(1,remaining*60000/(Math.log(100)*Math.PI*(radius+12)**2))
@@ -977,7 +1027,7 @@ $('#brand').onclick=event=>{
  menu()
 }
 dialog.oncancel=e=>{if(ended)e.preventDefault()}
-document.onvisibilitychange=()=>{if(document.hidden){save();if(replay){replay.playing=false;updateReplayControls()}else if(gameStarted&&styleIntro.hidden&&!dialog.open)menu()}}
+document.onvisibilitychange=()=>{if(document.hidden){save();if(replay){endForwardPress();replay.playing=false;updateReplayControls()}else if(gameStarted&&styleIntro.hidden&&!dialog.open)menu()}}
 window.onpagehide=save
 let last=performance.now(),time=0
 sceneReady=true

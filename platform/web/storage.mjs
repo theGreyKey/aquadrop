@@ -20,7 +20,7 @@ async function access(mode, operation) {
   }
 }
 
-// Write one complete snapshot per slot, including the SOBOCPP1 replay string.
+// Commit the game state and replay data in one transaction.
 export function saveLocal(snapshot, slot = "autosave") {
   const data = structuredClone(snapshot);
   return access("readwrite", s => s.put({version: 1, data}, slot));
