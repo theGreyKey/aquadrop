@@ -6,10 +6,11 @@ const audioReady=prepareAudio()
 const [styles, savedState, wasm] = await Promise.all([
  fetch('./themes.json?v=windows-cursor').then(response=>response.json()),
  loadLocal('aqua').catch(()=>null),
- WebAssembly.compileStreaming(fetch('./game.wasm?v=sprint-timer'))
+ WebAssembly.compileStreaming(fetch('./game.wasm?v=score-replay'))
 ])
 let state=savedState || {mode:1,best:[0,0,0],style:0,sound:true,peak:0}
 state.best[sprintMode]??=0
+state.bestRuns??=[]
 state.styleIntroDone??=Boolean(savedState)
 let drag,game,ended=false,w,score=0,frame=0
 function save(){if(replay)return Promise.resolve();return saveLocal({...state,frame},'aqua').catch(()=>console.warn('无法写入本地存档'))}
@@ -153,11 +154,19 @@ function panel(title,items){
  if(!dialog.open)dialog.showModal()
 }
 const back=['back',menu]
+function scoresMenu(){
+ const items=modes.map((name,mode)=>{
+  const record=state.bestRuns[mode]
+  const label=name+' '+state.best[mode]
+  return record?[label+' · view',()=>openReplay(record,mode)]:[label]
+ })
+ panel('scores',[...items,back])
+}
 function menu(){
  const items=[
  ['new game',()=>start(state.mode)],
  ['extra modes',()=>panel('extra modes',[...modes.map((n,i)=>[n,()=>start(i)]),back])],
- ['scores',()=>panel('scores',[...modes.map((n,i)=>[n+' '+state.best[i]]),back])],
+ ['scores',scoresMenu],
  ['style',styleMenu]]
  if(!ended)items.unshift(['resume',()=>dialog.close()])
  panel(ended?(state.mode===sprintMode?sprintTime(game.sprint_ticks(),true):'score '+score):'AquaDrop',items)
@@ -405,6 +414,15 @@ new ResizeObserver(()=>{
  if(sceneReady&&arenaShape&&resizeArena())draw()
 }).observe(canvas)
 
+function setArenaMode(mode){
+ w=mode===1?224:296
+ canvas.style.aspectRatio=(2*w+64)+'/704'
+ canvas.style.setProperty('--arena-ratio',(2*w+64)/704)
+ document.body.style.setProperty('--board-width','min(96vw,'+(2*w+64)*.108+'dvh)')
+ arenaShape=polygon(w,320,64)
+ arenaRim=polygon(w+12,332,71)
+ resizeArena()
+}
 function reset(){
  openingPreviewPlayed=false
  tutorialStarted=null
@@ -415,13 +433,7 @@ function reset(){
  resultScore=null
  countdownSecond=0
  sprintWon=false
- w=state.mode===1?224:296
- canvas.style.aspectRatio=(2*w+64)+'/704'
- canvas.style.setProperty('--arena-ratio',(2*w+64)/704)
- document.body.style.setProperty('--board-width','min(96vw,'+(2*w+64)*.108+'dvh)')
- arenaShape=polygon(w,320,64)
- arenaRim=polygon(w+12,332,71)
- resizeArena()
+ setArenaMode(state.mode)
  game.reset(state.seed,state.mode);shown=frame=score=0;ended=false
 }
 function start(mode){
@@ -569,18 +581,31 @@ function replayStamp(tick){
 function updateReplayControls(){
  const visibleFrame=replay.target??frame
  replaySlider.value=visibleFrame
+ replaySlider.style.setProperty('--progress',((visibleFrame/(replay.end||1))*100)+'%')
  $('#replay-time').textContent='replay    '+replayStamp(visibleFrame)+' / '+replayStamp(replay.end)
  const playButton=$('#replay-play')
  playButton.dataset.icon=replay.playing?'pause':'play'
  playButton.setAttribute('aria-label',replay.playing?'Pause replay':'Play replay')
 }
-function openReplay(){
+function openReplay(record,mode=state.mode){
  game.keep_run()
- replay={end:frame,cursor:state.moves.length,playing:false,target:null}
- replaySlider.max=frame
+ const run=record??{seed:state.seed,frame,moves:state.moves}
+ replay={mode,seed:run.seed,moves:run.moves,end:run.frame,liveFrame:frame,
+  liveShown:shown,liveDelay:delay,liveCountdown:countdownSecond,
+  fromScores:Boolean(record),cursor:run.moves.length,playing:false,target:null}
+ if(record){
+  setArenaMode(mode)
+  game.reset(run.seed,mode)
+  frame=0
+  replay.cursor=0
+  delay=0
+  canvas.style.filter=''
+ }
+ replaySlider.max=run.frame
  replayPanel.hidden=false
  document.body.classList.add('viewing-replay')
  dialog.close()
+ if(record)draw()
  updateReplayControls()
 }
 function seekReplay(target,playing=false){
@@ -596,8 +621,8 @@ function seekReplay(target,playing=false){
  updateReplayControls()
 }
 function advanceReplay(){
- while(replay.cursor<state.moves.length&&state.moves[replay.cursor][0]===frame){
-  const [,id,x,y]=state.moves[replay.cursor++]
+ while(replay.cursor<replay.moves.length&&replay.moves[replay.cursor][0]===frame){
+  const [,id,x,y]=replay.moves[replay.cursor++]
   if(game.shoot(id,x,y)&&replay.target===null){
    const strength=Math.min(1,Math.hypot(x,y))
    sound('launch',.5+2*strength,.2+.5*strength)
@@ -608,14 +633,15 @@ function advanceReplay(){
 }
 function drawReplay(now){
  if(replay.target!==null){
-  const checkpoint=game.seek_checkpoint(replay.target,frame)
+  const checkpoint=replay.fromScores?-1:game.seek_checkpoint(replay.target,frame)
   if(checkpoint>=0){
    frame=checkpoint
-   replay.cursor=state.moves.findIndex(([tick])=>tick>=frame)
-   if(replay.cursor<0)replay.cursor=state.moves.length
+   replay.cursor=replay.moves.findIndex(([tick])=>tick>=frame)
+   if(replay.cursor<0)replay.cursor=replay.moves.length
   }else if(frame>replay.target){
-   game.reset(state.seed,state.mode)
+   game.reset(replay.seed,replay.mode)
    replay.cursor=0
+   canvas.style.filter=''
    frame=0
   }
   const deadline=performance.now()+7
@@ -643,16 +669,25 @@ function drawReplay(now){
 }
 function closeReplay(){
  scrubPointer=null
- frame=replay.end
+ replaySlider.classList.remove('scrubbing')
+ const {fromScores,liveFrame,liveShown,liveDelay,liveCountdown}=replay
+ frame=liveFrame
  game.restore_run()
+ if(fromScores)setArenaMode(state.mode)
  replay=null
  time=0
  replayPanel.hidden=true
  document.body.classList.remove('viewing-replay')
  stop('score')
  setAlarm(0)
+ shown=liveShown
+ delay=liveDelay
+ countdownSecond=liveCountdown
+ steps=0
+ canvas.style.filter=''
  draw()
- showResult(false)
+ if(fromScores)scoresMenu()
+ else showResult(false)
 }
 replaySlider.oninput=()=>{
  if(scrubPointer!==null){
@@ -670,6 +705,7 @@ replaySlider.onpointerdown=event=>{
  if(!replay||scrubPointer!==null||event.button!==0)return
  event.preventDefault()
  scrubPointer=event.pointerId
+ replaySlider.classList.add('scrubbing')
  replaySlider.setPointerCapture(scrubPointer)
  scrubReplay(event)
 }
@@ -678,12 +714,16 @@ replaySlider.onpointermove=event=>{
 }
 replaySlider.onpointerup=event=>{
  if(event.pointerId!==scrubPointer)return
- updateReplayControls()
+ scrubReplay(event)
+ endScrub(event)
+}
+function endScrub(event){
+ if(event.pointerId!==scrubPointer)return
  scrubPointer=null
+ replaySlider.classList.remove('scrubbing')
 }
-replaySlider.onlostpointercapture=event=>{
- if(event.pointerId===scrubPointer)scrubPointer=null
-}
+replaySlider.onpointercancel=endScrub
+replaySlider.onlostpointercapture=endScrub
 for(const button of replayPanel.querySelectorAll('button')){
  button.onclick=()=>{
   menuSound('hover',1,1.45)
@@ -718,7 +758,7 @@ function draw(){
  const openingFrame=introStarted===null?time*60/1000:
   Math.max(0,Math.min(90,(performance.now()-introStarted)*60/1000)-frame)
  const ptr=game.view(replay||!styleIntro.hidden||openingPreviewPlayed?90:openingFrame),a=new Float32Array(game.memory.buffer,ptr)
- const sprint=state.mode===sprintMode
+ const sprint=(replay?.mode??state.mode)===sprintMode
  const sprintTicks=sprint?game.sprint_ticks():0
  const [bg,rim,,track,fill,,danger,ink]=palette
  ctx.setTransform(canvas.width/(2*w+64),0,0,canvas.height/704,canvas.width/2,canvas.height/2)
@@ -823,9 +863,12 @@ function draw(){
  }
  ctx.restore()
  score=a[1]
- const newBest=!replay&&score>state.best[state.mode]
- if(newBest)state.best[state.mode]=score
- if(newBest)save()
+ const best=state.best[state.mode]
+ if(!replay&&(score>best||(score>0&&score===best&&!state.bestRuns[state.mode]))){
+  state.best[state.mode]=score
+  state.bestRuns[state.mode]={seed:state.seed,frame,moves:state.moves.slice()}
+  save()
+ }
  shown+=(score-shown)*(1-Math.exp(-4*steps/60))
  const counting=!sprint&&!replay&&Math.ceil(shown)<score&&!delay&&!dialog.open&&!a[2]&&state.sound
  if(counting&&steps)sound('score',1+.05*(score-Math.ceil(shown)))
@@ -855,7 +898,7 @@ function draw(){
    ctx.fillText('as fast as you can',0,134)
   }
  }
- if(sprintTicks>=0&&styleIntro.hidden&&state.styleIntroDone&&tutorial){
+ if(!replay&&sprintTicks>=0&&styleIntro.hidden&&state.styleIntroDone&&tutorial){
   const now=performance.now()
   if(state.moves.length&&tutorialDismissed===null)tutorialDismissed=now
   const fadeIn=tutorialStarted===null||reducedMotion.matches?1:Math.min(1,(now-tutorialStarted)/350)

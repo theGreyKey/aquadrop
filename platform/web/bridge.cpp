@@ -8,13 +8,13 @@ static std::vector<float> data;
 static std::vector<float> merges;
 static unsigned openingSeed=1;
 static int totalScore=0;
-struct Snapshot { Game game; int score; };
+struct Snapshot { Game game; int score; unsigned seed; };
 static std::optional<Snapshot> snapshot;
 static std::deque<Snapshot> checkpoints;
-API void keep_run(){snapshot.emplace(Snapshot{g,totalScore});}
+API void keep_run(){snapshot.emplace(Snapshot{g,totalScore,openingSeed});}
 API void restore_run(){
  if(!snapshot)return;
- g=std::move(snapshot->game);totalScore=snapshot->score;
+ g=std::move(snapshot->game);totalScore=snapshot->score;openingSeed=snapshot->seed;
  snapshot.reset();merges.clear();
 }
 API int seek_checkpoint(int target,int current){
@@ -42,7 +42,7 @@ API void step(){
  }
  if(!snapshot&&g.frame!=previousFrame&&g.frame%600==0){
   if(checkpoints.size()==48)checkpoints.pop_front();
-  checkpoints.push_back({g,totalScore});
+  checkpoints.push_back({g,totalScore,openingSeed});
  }
 }
 API void pull(unsigned id,float x,float y){
