@@ -11,7 +11,7 @@
 <link rel="preload" href="./game.wasm?v=score-replay" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=score-replay">
+<link rel="modulepreload" href="./app.mjs?v=replay-controls">
 <link rel="modulepreload" href="./audio.mjs?v=ios-playback">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
@@ -149,24 +149,27 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
  display:grid;gap:6px;text-align:center
 }
 #replay-panel[hidden]{display:none}
+@property --replay-track-height{syntax:"<length>";inherits:true;initial-value:4px}
+@property --replay-thumb-size{syntax:"<length>";inherits:true;initial-value:14px}
 #replay-position{
- --track-height:4px;--thumb-size:14px;width:100%;height:30px;margin:0;
+ --replay-track-height:4px;--replay-thumb-size:14px;width:100%;height:30px;margin:0;
  appearance:none;-webkit-appearance:none;background:transparent;touch-action:none;
- cursor:ew-resize
+ cursor:ew-resize;
+ transition:--replay-track-height 160ms ease-out,--replay-thumb-size 160ms ease-out
 }
-#replay-position.scrubbing{--track-height:8px;--thumb-size:22px}
+#replay-position.scrubbing{--replay-track-height:8px;--replay-thumb-size:22px}
 #replay-position::-webkit-slider-runnable-track{
- height:var(--track-height);border-radius:99px;
+ height:var(--replay-track-height);border-radius:99px;
  background:linear-gradient(to right,var(--brand-ink,#fff) var(--progress,0%),var(--c11) 0)
 }
 #replay-position::-webkit-slider-thumb{
- appearance:none;-webkit-appearance:none;width:var(--thumb-size);height:var(--thumb-size);
- margin-top:calc((var(--track-height) - var(--thumb-size))/2);
+ appearance:none;-webkit-appearance:none;width:var(--replay-thumb-size);height:var(--replay-thumb-size);
+ margin-top:calc((var(--replay-track-height) - var(--replay-thumb-size))/2);
  border:0;border-radius:50%;background:var(--brand-ink,#fff)
 }
-#replay-position::-moz-range-track{height:var(--track-height);border-radius:99px;background:var(--c11)}
-#replay-position::-moz-range-progress{height:var(--track-height);border-radius:99px;background:var(--brand-ink,#fff)}
-#replay-position::-moz-range-thumb{width:var(--thumb-size);height:var(--thumb-size);border:0;border-radius:50%;background:var(--brand-ink,#fff)}
+#replay-position::-moz-range-track{height:var(--replay-track-height);border-radius:99px;background:var(--c11)}
+#replay-position::-moz-range-progress{height:var(--replay-track-height);border-radius:99px;background:var(--brand-ink,#fff)}
+#replay-position::-moz-range-thumb{width:var(--replay-thumb-size);height:var(--replay-thumb-size);border:0;border-radius:50%;background:var(--brand-ink,#fff)}
 #replay-position:focus-visible{outline:none;filter:brightness(1.3)}
 .replay-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,2vw,12px)}
 .replay-controls button{
@@ -281,7 +284,7 @@ output{display:flex;max-width:94vw}output canvas{width:min(6.5dvh,14vw);min-widt
 }
 @keyframes loading-track{to{transform:translateX(178%)}}
 @media(prefers-reduced-motion:reduce){
- html,#loading{transition:none}
+ html,#loading,#replay-position{transition:none}
  .loading-drop,.loading-track::before{animation:none}
  #loading #start-audio{transition:none}
 }
@@ -373,7 +376,7 @@ const slowLoad = setTimeout(() => {
  retry.hidden = false
 }, 20000)
 try {
- await import('./app.mjs?v=score-replay')
+ await import('./app.mjs?v=replay-controls')
  retry.hidden = true
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false

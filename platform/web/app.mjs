@@ -733,7 +733,11 @@ for(const button of replayPanel.querySelectorAll('button')){
     if(frame>=replay.end)seekReplay(0,true)
     else {replay.playing=!replay.playing;time=0;updateReplayControls()}
     break
-   case 'forward': seekReplay((Math.floor(frame/600)+1)*600);break
+   case 'forward': {
+    const position=replay.target??frame
+    seekReplay((Math.floor(position/600)+1)*600,replay.playing)
+    break
+   }
    case 'close': closeReplay();break
   }
  }
