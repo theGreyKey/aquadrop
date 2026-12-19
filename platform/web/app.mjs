@@ -736,12 +736,11 @@ function skipReplay(direction){
 }
 function endForwardPress(event){
  if(!forwardPress||(event&&event.pointerId!==forwardPress.pointerId))return
- const {timer,wasPlaying}=forwardPress
+ const {timer}=forwardPress
  forwardPress=null
  clearTimeout(timer)
  if(replay.speed===2){
   replay.speed=1
-  replay.playing=wasPlaying&&(replay.target??frame)<replay.end
   time=0
   updateReplayControls()
  }
@@ -760,7 +759,7 @@ replayForwardButton.onpointerdown=event=>{
    updateReplayControls()
   }
  },replayHoldDelay)
- forwardPress={pointerId:event.pointerId,wasPlaying:replay.playing,timer}
+ forwardPress={pointerId:event.pointerId,timer}
 }
 replayForwardButton.onpointerup=endForwardPress
 replayForwardButton.onpointercancel=endForwardPress

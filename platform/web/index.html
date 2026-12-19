@@ -11,12 +11,12 @@
 <link rel="preload" href="./game.wasm?v=score-replay" as="fetch" crossorigin>
 <link rel="preload" href="./themes.json?v=windows-cursor" as="fetch" crossorigin>
 <link rel="preload" href="./sounds.json?v=awards-replay" as="fetch" crossorigin>
-<link rel="modulepreload" href="./app.mjs?v=replay-hold">
+<link rel="modulepreload" href="./app.mjs?v=replay-release">
 <link rel="modulepreload" href="./audio.mjs?v=ios-playback">
 <link rel="modulepreload" href="./storage.mjs">
 <style>
 html,body,button,a{touch-action:manipulation}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 @font-face{font-family:score;src:url(./souba_score.ttf) format("truetype");font-display:swap;unicode-range:U+0021,U+002E,U+0030-0039}
 @font-face{font-family:souba-text;src:url(./souba-text-title.woff) format("woff");font-display:swap}
 @font-face{font-family:menu;src:url(./menu-latin.ttf) format("truetype");font-display:swap}
@@ -24,7 +24,7 @@ html{
  min-height:100%;background-color:var(--c2,#1a1a1a);
  transition:background-color 420ms ease;overscroll-behavior:none
 }
-body{margin:0;min-height:100%;background-color:inherit;color:var(--c8);font:20px menu,sans-serif;height:100vh;height:100dvh;display:grid;grid-template-rows:1fr auto 1.35fr;justify-items:center;align-items:center;overflow:hidden;user-select:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{margin:0;min-height:100%;background-color:inherit;color:var(--c8);font:20px menu,sans-serif;height:100vh;height:100dvh;display:grid;grid-template-rows:1fr auto 1.35fr;justify-items:center;align-items:center;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 
 output{font: min(7dvh,14vw) score,menu,system-ui,sans-serif;color:var(--c1)}
 #arena{display:block;width:var(--board-width,min(96vw,55dvh));touch-action:none;cursor:crosshair}
@@ -378,7 +378,7 @@ const slowLoad = setTimeout(() => {
  retry.hidden = false
 }, 20000)
 try {
- await import('./app.mjs?v=replay-hold')
+ await import('./app.mjs?v=replay-release')
  retry.hidden = true
  loading.dataset.loaded = ''
  document.querySelector('#start-audio').hidden = false
